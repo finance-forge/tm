@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   cloneSetup,
+  importProfiles,
   readProfiles,
   removeProfile,
   serializeProfiles,
@@ -17,6 +18,40 @@ function createSetup() {
   const products = createProducts(2);
   return { products, selectedId: products[0].id };
 }
+
+test("importiert Profile ohne vorhandene Namen oder IDs zu überschreiben", () => {
+  const existing = upsertProfile([], "Basis", createSetup(), { id: "eins" });
+  const incoming = [existing[0], { ...existing[0], id: "zwei", name: "Neu" }];
+  const result = importProfiles(existing, JSON.stringify(incoming));
+  assert.equal(result.added, 1);
+  assert.equal(result.skipped, 1);
+  assert.deepEqual(result.profiles[0], existing[0]);
+  assert.equal(importProfiles(result.profiles, JSON.stringify(incoming)).added, 0);
+});
+
+test("importiert auch ein einzelnes gerettetes Profil", () => {
+  const [profile] = upsertProfile([], "Einzeln", createSetup());
+  assert.equal(importProfiles([], JSON.stringify(profile)).profiles[0].name, "Einzeln");
+});
+
+test("behält gleichnamige Profile auch bei abweichender ID unverändert", () => {
+  const existing = upsertProfile([], "Basis", createSetup(), { id: "alt" });
+  const incoming = { ...existing[0], id: "neu", name: " BASIS " };
+  const result = importProfiles(existing, JSON.stringify(incoming));
+  assert.equal(result.added, 0);
+  assert.deepEqual(result.profiles, existing);
+});
+
+test("weist kaputte, fremde und zu große Profildateien vollständig zurück", () => {
+  for (const input of ['{', '[]', '{}', '[null]', '[{"name":"X","setup":{"products":[]}}]', ' '.repeat(1_000_001)]) {
+    assert.throws(() => importProfiles([], input));
+  }
+  const profile = upsertProfile([], "Basis", createSetup())[0];
+  assert.throws(() => importProfiles([], JSON.stringify([profile, null])));
+  const full = Array.from({ length: 20 }, (_, i) => ({ ...profile, id: String(i), name: String(i) }));
+  assert.throws(() => importProfiles(full, JSON.stringify({ ...profile, id: "neu", name: "Neu" })));
+  assert.equal(full.length, 20);
+});
 
 test("begrenzt und trimmt Profilnamen", () => {
   assert.equal(normalizeProfileName("  Ruhestand  "), "Ruhestand");

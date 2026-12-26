@@ -25,6 +25,41 @@ export function serializeProfiles(profiles) {
   return JSON.stringify(profiles.slice(0, PROFILE_LIMIT).map(normalizeProfile).filter(Boolean));
 }
 
+export function importProfiles(existing, serialized) {
+  if (typeof serialized !== "string" || serialized.length > 1_000_000) {
+    throw new Error("Die Profildatei ist zu groß (maximal 1 MB).");
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(serialized);
+  } catch {
+    throw new Error("Die Datei enthält keine gültigen JSON-Profildaten.");
+  }
+  const entries = Array.isArray(parsed) ? parsed : [parsed];
+  if (!entries.length || entries.length > PROFILE_LIMIT || entries.some((entry) =>
+    typeof entry?.name !== "string" || !entry.name.trim() ||
+    !Array.isArray(entry?.setup?.products) || !entry.setup.products.length ||
+    entry.setup.products.length > 3 || entry.setup.products.some((product) =>
+      !product || typeof product !== "object" || Array.isArray(product) ||
+      !product.scenario || typeof product.scenario !== "object" || Array.isArray(product.scenario)))) {
+    throw new Error("Die Datei enthält keine vollständigen Profile (maximal 20).");
+  }
+  const profiles = [...existing];
+  let added = 0;
+  for (const entry of entries) {
+    const profile = normalizeProfile(entry);
+    if (!profile) throw new Error("Ein Profil konnte nicht eingelesen werden.");
+    if (profiles.some((item) => item.id === profile.id ||
+      item.name.toLocaleLowerCase("de-DE") === profile.name.toLocaleLowerCase("de-DE"))) continue;
+    if (profiles.length >= PROFILE_LIMIT) {
+      throw new Error("Es sind höchstens 20 Profile möglich. Es wurde nichts importiert.");
+    }
+    profiles.push(profile);
+    added += 1;
+  }
+  return { profiles, added, skipped: entries.length - added };
+}
+
 export function upsertProfile(profiles, name, setup, metadata = {}) {
   const normalizedName = normalizeProfileName(name);
   if (!normalizedName || !setup?.products?.length) return profiles;

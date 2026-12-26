@@ -20,13 +20,14 @@ import {
 import {
   PROFILE_STORAGE_KEY,
   cloneSetup,
+  importProfiles,
   normalizeProfileName,
   overwriteProfile,
   readProfiles,
   removeProfile,
   serializeProfiles,
   upsertProfile,
-} from "./profiles.js";
+} from "./profiles.js?v=profile-import1";
 
 const STEP_NAMES = ["Persönlich", "Investment", "Entnahme", "Strategie", "Steuern", "Produktdetail"];
 const STRING_SCENARIO_FIELDS = new Set([
@@ -58,6 +59,8 @@ const elements = {
   overviewTab: getElement("overview-tab"),
   profileEmpty: getElement("profile-empty"),
   profileForm: getElement("profile-form"),
+  profileImport: getElement("profile-import"),
+  profileImportFile: getElement("profile-import-file"),
   profileList: getElement("profile-list"),
   profileName: getElement("profile-name"),
   profilePanel: getElement("profile-panel"),
@@ -120,6 +123,8 @@ elements.costTab.addEventListener("click", () => setDetailTab("cost"));
 elements.profilesToggle.addEventListener("click", () => setProfilesOpen(!state.profilesOpen));
 elements.profilesClose.addEventListener("click", () => setProfilesOpen(false));
 elements.profileForm.addEventListener("submit", handleProfileSave);
+elements.profileImport.addEventListener("click", () => elements.profileImportFile.click());
+elements.profileImportFile.addEventListener("change", handleProfileImport);
 elements.profileList.addEventListener("click", handleProfileAction);
 elements.viewport.addEventListener("pointerdown", handlePointerDown);
 elements.viewport.addEventListener("pointerup", handlePointerUp);
@@ -407,6 +412,27 @@ function createProfileItem(profile) {
   actions.append(loadButton, overwriteButton, deleteButton);
   item.append(heading, details, actions);
   return item;
+}
+
+async function handleProfileImport() {
+  const file = elements.profileImportFile.files?.[0];
+  if (!file) return;
+  elements.profileImport.disabled = true;
+  elements.profileStatus.textContent = "Profile werden geprüft …";
+  try {
+    if (file.size > 1_000_000) throw new Error("Die Profildatei ist zu groß (maximal 1 MB).");
+    const serialized = await file.text();
+    const result = importProfiles(state.profiles, serialized);
+    if (!persistProfiles(result.profiles)) return;
+    state.profiles = result.profiles;
+    renderProfiles();
+    elements.profileStatus.textContent = `${result.added} Profile importiert. ${result.skipped} bereits vorhandene Profile übersprungen. Vorhandene Profile bleiben erhalten.`;
+  } catch (error) {
+    elements.profileStatus.textContent = `Import nicht möglich: ${error.message}`;
+  } finally {
+    elements.profileImportFile.value = "";
+    elements.profileImport.disabled = false;
+  }
 }
 
 function handleProfileSave(event) {
