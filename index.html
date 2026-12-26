@@ -50,8 +50,13 @@
             <input id="profile-name" name="profileName" type="text" maxlength="48" placeholder="z. B. Ruhestand 2045" />
             <button class="button button-primary" type="submit">Speichern</button>
           </div>
-          <p class="profile-status" id="profile-status" aria-live="polite"></p>
         </form>
+        <div class="profile-save">
+          <button class="button" id="profile-import" type="button">Profile importieren</button>
+          <input id="profile-import-file" type="file" accept=".json,application/json" hidden />
+          <p class="profile-status">JSON-Datei auswählen. Vorhandene Profile werden nicht überschrieben. Die Datei bleibt in deinem Browser.</p>
+          <p class="profile-status" id="profile-status" role="status" aria-live="polite"></p>
+        </div>
         <div class="profile-list" id="profile-list" aria-live="polite"></div>
         <p class="profile-empty" id="profile-empty">Noch keine Profile gespeichert.</p>
       </section>
@@ -300,6 +305,6 @@
       <p>Steuermodell nach deutschem Recht 2026. Ohne Kirchensteuer, individuelle Sonderausgaben, Kranken- und Pflegeversicherung sowie Vorabpauschalen und Ausschüttungen. Keine Anlage- oder Steuerberatung.</p>
     </footer>
 
-    <script type="module" src="./js/app.js?v=pension-tax1"></script>
+    <script type="module" src="./js/app.js?v=profile-import1"></script>
   </body>
 </html>

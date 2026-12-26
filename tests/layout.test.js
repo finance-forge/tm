@@ -55,7 +55,7 @@ test("die korrigierte Fondswechselsteuerung wird ohne alten Browsercache geladen
   const html = await readFile(indexUrl, "utf8");
   const app = await readFile(appUrl, "utf8");
 
-  assert.match(html, /app\.js\?v=pension-tax1/);
+  assert.match(html, /app\.js\?v=profile-import1/);
   assert.match(app, /scenario\.js\?v=fund-switch-years1/);
 });
 
